@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ALMEER — a colourful blue-and-purple music app. Search song previews, build playlists, and play your own uploaded music offline.">
+  <meta name="description" content="ALMEER — a colourful blue-and-purple music app. Funk and drill remix collections, slowed + reverb, song previews, playlists, and your own uploaded music offline.">
   <meta name="theme-color" content="#172a8f">
   <title>ALMEER — Every sound. Your world.</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -37,10 +37,24 @@
           <button class="chip is-active" data-genre="All" type="button">All</button>
           <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
           <button class="chip" data-genre="Amapiano" type="button">Amapiano</button>
+          <button class="chip" data-genre="Arbantone" type="button">Arbantone</button>
           <button class="chip" data-genre="Bongo Flava" type="button">Bongo</button>
           <button class="chip" data-genre="Kenyan Gospel" type="button">Gospel</button>
-          <button class="chip" data-genre="Arbantone" type="button">Arbantone</button>
+          <button class="chip" data-genre="Hip Hop" type="button">Hip Hop</button>
           <button class="chip" data-genre="R&amp;B" type="button">R&amp;B</button>
+          <button class="chip" data-genre="Reggae" type="button">Reggae</button>
+          <button class="chip" data-genre="Dancehall" type="button">Dancehall</button>
+          <button class="chip" data-genre="Phonk" type="button">Phonk</button>
+          <button class="chip" data-genre="Funk" type="button">Funk</button>
+          <button class="chip" data-genre="Drill" type="button">Drill</button>
+          <button class="chip" data-genre="Pop" type="button">Pop</button>
+          <button class="chip" data-genre="Rock" type="button">Rock</button>
+          <button class="chip" data-genre="Jazz" type="button">Jazz</button>
+          <button class="chip" data-genre="Classical" type="button">Classical</button>
+          <button class="chip" data-genre="Country" type="button">Country</button>
+          <button class="chip" data-genre="Latin" type="button">Latin</button>
+          <button class="chip" data-genre="K-Pop" type="button">K-Pop</button>
+          <button class="chip" data-genre="EDM" type="button">EDM</button>
         </div>
 
         <div class="hero">
@@ -50,6 +64,51 @@
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
           </div>
           <button class="hero-btn" id="hero-play" type="button">▶ Play trending previews</button>
+        </div>
+
+        <button class="daily-pick" id="daily-pick" type="button">
+          <span class="daily-kicker">✦ Daily Remix Pick</span>
+          <span class="daily-title" id="daily-pick-title">Today’s remix</span>
+          <span class="daily-sub" id="daily-pick-sub">Tap to hear today’s previews</span>
+        </button>
+
+        <div class="section-head">
+          <h2>Remix Collections</h2>
+          <span class="section-note">Previews • Full song on Apple Music</span>
+        </div>
+        <div class="collection-grid">
+          <button class="collection-card collection-funk" type="button" data-collection="funk">
+            <span class="collection-icon" aria-hidden="true">🪩</span>
+            <span class="collection-title">Funk Remix</span>
+            <span class="collection-sub">Brazilian funk • Phonk funk</span>
+          </button>
+          <button class="collection-card collection-drill" type="button" data-collection="drill">
+            <span class="collection-icon" aria-hidden="true">🥁</span>
+            <span class="collection-title">Drill Remix</span>
+            <span class="collection-sub">UK • NY • Chicago drill</span>
+          </button>
+          <button class="collection-card collection-slowed-drill" type="button" data-collection="slowed-drill">
+            <span class="collection-icon" aria-hidden="true">🌙</span>
+            <span class="collection-title">Slowed Drill</span>
+            <span class="collection-sub">Slowed + reverb drill</span>
+          </button>
+          <button class="collection-card collection-emotional" type="button" data-collection="emotional">
+            <span class="collection-icon" aria-hidden="true">💜</span>
+            <span class="collection-title">Emotional Slowed</span>
+            <span class="collection-sub">Sad songs • Slowed + reverb</span>
+          </button>
+        </div>
+
+        <div class="section-head">
+          <h2>Mood Mixes</h2>
+        </div>
+        <div class="mood-row" role="group" aria-label="Mood mixes">
+          <button class="mood-card" type="button" data-mix="night drive songs">🌃 Night Drive</button>
+          <button class="mood-card" type="button" data-mix="heartbreak sad songs">💔 Heartbreak</button>
+          <button class="mood-card" type="button" data-mix="drill workout">🏋️ Gym Drill</button>
+          <button class="mood-card" type="button" data-mix="Kenyan gospel worship">🙏 Sunday Gospel</button>
+          <button class="mood-card" type="button" data-mix="Sauti Sol Kenya">🇰🇪 Kenya Vibes</button>
+          <button class="mood-card" type="button" data-mix="slowed reverb">🌊 Slowed + Reverb</button>
         </div>
 
         <div class="section-head">
@@ -91,10 +150,24 @@
           <button class="chip" data-genre="All" type="button">All</button>
           <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
           <button class="chip" data-genre="Amapiano" type="button">Amapiano</button>
+          <button class="chip" data-genre="Arbantone" type="button">Arbantone</button>
           <button class="chip" data-genre="Bongo Flava" type="button">Bongo</button>
           <button class="chip" data-genre="Kenyan Gospel" type="button">Gospel</button>
           <button class="chip" data-genre="Hip Hop" type="button">Hip Hop</button>
+          <button class="chip" data-genre="R&amp;B" type="button">R&amp;B</button>
           <button class="chip" data-genre="Reggae" type="button">Reggae</button>
+          <button class="chip" data-genre="Dancehall" type="button">Dancehall</button>
+          <button class="chip" data-genre="Phonk" type="button">Phonk</button>
+          <button class="chip" data-genre="Funk" type="button">Funk</button>
+          <button class="chip" data-genre="Drill" type="button">Drill</button>
+          <button class="chip" data-genre="Pop" type="button">Pop</button>
+          <button class="chip" data-genre="Rock" type="button">Rock</button>
+          <button class="chip" data-genre="Jazz" type="button">Jazz</button>
+          <button class="chip" data-genre="Classical" type="button">Classical</button>
+          <button class="chip" data-genre="Country" type="button">Country</button>
+          <button class="chip" data-genre="Latin" type="button">Latin</button>
+          <button class="chip" data-genre="K-Pop" type="button">K-Pop</button>
+          <button class="chip" data-genre="EDM" type="button">EDM</button>
         </div>
         <p class="status" id="search-status" role="status">Search for a song, artist or album above. Previews are clearly labelled; tap “Full song” to open it on Apple Music.</p>
         <ul class="track-list" id="search-results"></ul>
@@ -144,6 +217,32 @@
       <ul class="track-list" id="queue-list"></ul>
     </section>
 
+    <!-- REMIX LAB PANEL -->
+    <section class="lab-panel" id="lab-panel" aria-label="ALMEER Remix Lab" hidden>
+      <div class="section-head">
+        <h2>🎛️ ALMEER Remix Lab</h2>
+        <span class="badge lab-badge">Unique</span>
+      </div>
+      <p class="status" id="lab-note" role="status">Remix Lab turns your own uploaded full songs into slowed + reverb versions, live. Upload a song in Downloads, play it, then shape it here.</p>
+      <div class="lab-presets" role="group" aria-label="Remix Lab presets">
+        <button class="lab-preset" type="button" data-preset="normal">Normal</button>
+        <button class="lab-preset" type="button" data-preset="slowed">Slowed</button>
+        <button class="lab-preset" type="button" data-preset="slowed-reverb">Slowed + Reverb</button>
+        <button class="lab-preset" type="button" data-preset="dreamy">Dreamy</button>
+        <button class="lab-preset" type="button" data-preset="sped-up">Sped Up</button>
+      </div>
+      <div class="lab-row">
+        <label for="lab-speed">Speed</label>
+        <input id="lab-speed" type="range" min="0.70" max="1.10" step="0.01" value="0.82">
+        <span id="lab-speed-value">0.82×</span>
+      </div>
+      <div class="lab-row">
+        <label for="lab-reverb">Reverb</label>
+        <input id="lab-reverb" type="range" min="0" max="1" step="0.01" value="0.45">
+        <span id="lab-reverb-value">45%</span>
+      </div>
+    </section>
+
     <!-- PLAYER -->
     <section class="player" aria-label="Music player">
       <canvas id="visualiser" width="360" height="36" aria-hidden="true"></canvas>
@@ -171,6 +270,7 @@
       <div class="player-extra">
         <label for="volume">Volume</label>
         <input id="volume" type="range" min="0" max="1" step="0.01" value="0.9">
+        <button class="text-btn" id="btn-lab" type="button" aria-expanded="false">🎛️ Remix Lab</button>
         <button class="text-btn" id="btn-queue" type="button" aria-expanded="false">Queue</button>
       </div>
       <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>

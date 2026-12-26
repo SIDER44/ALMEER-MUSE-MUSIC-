@@ -4,7 +4,7 @@
    offline. Catalogue previews still need a connection; uploaded songs
    live in IndexedDB and already play offline. */
 
-const CACHE = "almeer-shell-v1";
+const CACHE = "almeer-shell-v2";
 const SHELL = [
   "./",
   "./index.html",

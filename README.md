@@ -13,8 +13,24 @@ your own audio files to play in full offline.
 
 ## Features
 
-- **Home** — trending hero, genre chips (Afrobeats, Amapiano, Bongo, Gospel,
-  Arbantone, R&B and more) and “Made for Eunice” mixes.
+- **Home** — trending hero, a **Daily Remix Pick** that rotates by date,
+  genre chips for every type of song (Afrobeats, Amapiano, Arbantone, Bongo,
+  Gospel, Hip Hop, R&B, Reggae, Dancehall, Phonk, Funk, Drill, Pop, Rock,
+  Jazz, Classical, Country, Latin, K-Pop, EDM), **Mood Mixes** (Night Drive,
+  Heartbreak, Gym Drill, Sunday Gospel, Kenya Vibes, Slowed + Reverb) and
+  “Made for Eunice” mixes.
+- **Remix Collections** — Funk Remix (Brazilian funk / phonk funk), Drill
+  Remix (UK / NY / Chicago drill), Slowed Drill (slowed + reverb drill) and
+  Emotional Slowed (sad songs, slowed + reverb). Each card runs a real
+  catalogue search with fallback terms and shows clearly labelled previews.
+- **🎛️ ALMEER Remix Lab** — the unique part. Play one of your own uploaded
+  full songs and turn it into a slowed + reverb version live: speed control
+  (0.70×–1.10×, default 0.82×, pitch drops like real slowed versions),
+  reverb amount (Web Audio convolver with a generated impulse response),
+  and presets — Normal, Slowed, Slowed + Reverb, Dreamy, Sped Up. Settings
+  persist in `localStorage`. Remix Lab applies to uploaded full songs;
+  catalogue previews always play normally (a note in the panel explains
+  this while a preview is playing).
 - **Search** — live catalogue search with artwork, artist and album, using
   the public [iTunes Search API](https://performance-partners.apple.com/search-api).
   Catalogue songs play as clearly labelled **30-second previews**, with a
@@ -66,7 +82,25 @@ npx serve .
 
 Then visit <http://localhost:8000>.
 
-## Deploy on GitHub Pages
+## Deploy on Netlify (recommended, free)
+
+Netlify connects to a **private** GitHub repository on its free plan, so
+your code stays private and every push to GitHub redeploys automatically.
+
+1. Sign in at [Netlify](https://www.netlify.com/) (free account).
+2. Choose **Add new site → Import an existing project → GitHub** and
+   authorise Netlify to access your repository
+   (e.g. `SIDER44/ALMEER-MUSE-MUSIC-`).
+3. Build settings: **build command — leave empty** (no build step),
+   **publish directory — `.`** (the repository root, where `index.html`
+   lives).
+4. Click **Deploy site**. Netlify gives you a live link like
+   `https://your-site-name.netlify.app` — you can rename the site in
+   **Site settings → Change site name**.
+5. Future updates: push to the `main` branch on GitHub and Netlify
+   redeploys on its own. No secrets or environment variables are needed.
+
+## Deploy on GitHub Pages (alternative)
 
 1. Push this repository to GitHub.
 2. In the repository, go to **Settings → Pages**.
@@ -83,7 +117,7 @@ No build step or secrets are required.
 almeer-music-app/
 ├── index.html            # App shell: Home, Search, Library, Downloads, player, nav
 ├── styles.css            # Blue-and-purple design system
-├── app.js                # Search, player, queue, playlists, IndexedDB uploads, visualiser
+├── app.js                # Search, collections, Remix Lab, player, queue, playlists, uploads
 ├── icon.svg              # App icon
 ├── manifest.webmanifest  # Installable web-app manifest
 ├── sw.js                 # Service worker (offline app-shell cache)
@@ -98,9 +132,17 @@ almeer-music-app/
   blocked). Only results with a `previewUrl` are shown.
 - **Offline uploads:** audio blobs in IndexedDB (`almeer-db` / `uploads`),
   played through object URLs. Storage limits depend on the browser/device.
-- **Persistence:** favourites and playlists in `localStorage`
-  (`almeer-favourites`, `almeer-playlists`). Track metadata only — uploaded
-  audio itself stays in IndexedDB.
+- **Persistence:** favourites, playlists and Remix Lab settings in
+  `localStorage` (`almeer-favourites`, `almeer-playlists`,
+  `almeer-remix-lab`). Track metadata only — uploaded audio itself stays
+  in IndexedDB.
+- **Remix Lab:** one shared Web Audio graph
+  (`MediaElementSource → Analyser → dry gain / convolver → wet gain →
+  destination`), created only when an uploaded blob song plays so
+  cross-origin previews are never routed through Web Audio first. Speed
+  uses `playbackRate` with `preservesPitch` off; reverb is a generated
+  stereo impulse response (2.8 s decay) with a dry/wet mix. Previews run
+  dry at 1.0× even after the graph exists.
 - **Visualiser:** Web Audio `AnalyserNode` for uploaded files; routing
   cross-origin previews through Web Audio can silence them in some browsers,
   so previews use animated bars instead.

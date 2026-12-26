@@ -43,6 +43,16 @@ const els = {
   dialog: $("#playlist-dialog"),
   dialogList: $("#playlist-dialog-list"),
   visualiser: $("#visualiser"),
+  dailyPick: $("#daily-pick"),
+  dailyPickTitle: $("#daily-pick-title"),
+  dailyPickSub: $("#daily-pick-sub"),
+  labPanel: $("#lab-panel"),
+  labNote: $("#lab-note"),
+  labSpeed: $("#lab-speed"),
+  labSpeedValue: $("#lab-speed-value"),
+  labReverb: $("#lab-reverb"),
+  labReverbValue: $("#lab-reverb-value"),
+  btnLab: $("#btn-lab"),
 };
 
 /* ---------- State ---------- */
@@ -204,21 +214,48 @@ async function searchCatalogue(term) {
     .map(mapCatalogItem);
 }
 
-async function runSearch(term, target) {
+async function searchCatalogueMulti(terms) {
+  // Try each term in order, merging unique previews, until we have a
+  // healthy list. Remix terms can be sparse in some storefronts.
+  const seen = new Set();
+  const merged = [];
+  let lastError = null;
+  for (const term of terms) {
+    try {
+      const results = await searchCatalogue(term);
+      results.forEach((track) => {
+        if (!seen.has(track.id)) {
+          seen.add(track.id);
+          merged.push(track);
+        }
+      });
+    } catch (error) {
+      lastError = error;
+    }
+    if (merged.length >= 12) break;
+  }
+  if (merged.length === 0 && lastError) throw lastError;
+  return merged.slice(0, 24);
+}
+
+async function runSearch(term, target, fallbackTerms, label) {
   const isHome = target === "home";
   const statusEl = isHome ? els.homeStatus : els.searchStatus;
   const listEl = isHome ? els.homeResults : els.searchResults;
-  statusEl.textContent = "Searching for “" + term + "”…";
+  const shown = label || term;
+  statusEl.textContent = "Searching for “" + shown + "”…";
   listEl.innerHTML = "";
   try {
-    const results = await searchCatalogue(term);
+    const results = fallbackTerms && fallbackTerms.length
+      ? await searchCatalogueMulti([term].concat(fallbackTerms))
+      : await searchCatalogue(term);
     if (isHome) catalogResults = results;
     if (results.length === 0) {
-      statusEl.textContent = "No previews found for “" + term + "”. Try another song or artist.";
+      statusEl.textContent = "No previews found for “" + shown + "”. Try another song or artist.";
       return results;
     }
     statusEl.textContent = results.length + " preview" + (results.length === 1 ? "" : "s") +
-      " for “" + term + "”. Tap ▶ to listen.";
+      " for “" + shown + "”. Tap ▶ to listen.";
     renderTracks(listEl, results);
     return results;
   } catch (error) {
@@ -575,6 +612,7 @@ async function playAt(index) {
   audio.src = src;
   updatePlayerMeta();
   renderQueue();
+  applyLab();
   try {
     await audio.play();
   } catch {
@@ -594,6 +632,7 @@ function updatePlayerMeta() {
   els.btnFavourite.textContent = isFavourite(track) ? "♥" : "♡";
   els.btnFavourite.setAttribute("aria-pressed", String(isFavourite(track)));
   document.title = "▶ " + track.title + " — ALMEER";
+  updateLabNote();
 }
 
 function updatePlayButton() {
@@ -657,6 +696,10 @@ els.btnFavourite.addEventListener("click", () => {
 els.btnQueue.addEventListener("click", () => {
   const open = els.queuePanel.hidden;
   els.queuePanel.hidden = !open;
+  if (open) {
+    els.labPanel.hidden = true;
+    els.btnLab.setAttribute("aria-expanded", "false");
+  }
   els.btnQueue.setAttribute("aria-expanded", String(open));
   if (open) renderQueue();
 });
@@ -692,38 +735,184 @@ els.volume.addEventListener("input", () => {
 });
 audio.volume = Number(els.volume.value);
 
+/* ---------- Web Audio graph + ALMEER Remix Lab ----------
+   The graph is created only when an uploaded (blob) song plays, so
+   cross-origin catalogue previews are never routed through Web Audio
+   before that. Once the graph exists, previews run dry at normal speed;
+   Remix Lab speed/reverb apply to uploaded full songs only. */
+let audioCtx = null;
+let analyser = null;
+let sourceNode = null;
+let dryGain = null;
+let wetGain = null;
+let convolver = null;
+
+const LAB_PRESETS = {
+  normal: { speed: 1.0, reverb: 0 },
+  slowed: { speed: 0.82, reverb: 0 },
+  "slowed-reverb": { speed: 0.82, reverb: 0.45 },
+  dreamy: { speed: 0.75, reverb: 0.75 },
+  "sped-up": { speed: 1.1, reverb: 0.15 },
+};
+let labSettings = Object.assign(
+  { speed: 0.82, reverb: 0.45, preset: "slowed-reverb" },
+  loadJSON("almeer-remix-lab", {})
+);
+labSettings.speed = Math.min(1.1, Math.max(0.7, Number(labSettings.speed) || 0.82));
+labSettings.reverb = Math.min(1, Math.max(0, Number(labSettings.reverb) || 0));
+
+function saveLabSettings() {
+  localStorage.setItem("almeer-remix-lab", JSON.stringify(labSettings));
+}
+
+function makeImpulseResponse(ctx, seconds, decay) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const buffer = ctx.createBuffer(2, length, rate);
+  for (let channel = 0; channel < 2; channel += 1) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < length; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+    }
+  }
+  return buffer;
+}
+
+function ensureAudioGraph() {
+  if (audioCtx || !window.AudioContext) return Boolean(audioCtx);
+  try {
+    audioCtx = new AudioContext();
+    sourceNode = audioCtx.createMediaElementSource(audio);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    dryGain = audioCtx.createGain();
+    wetGain = audioCtx.createGain();
+    convolver = audioCtx.createConvolver();
+    convolver.buffer = makeImpulseResponse(audioCtx, 2.8, 2.4);
+    sourceNode.connect(analyser);
+    analyser.connect(dryGain);
+    dryGain.connect(audioCtx.destination);
+    analyser.connect(convolver);
+    convolver.connect(wetGain);
+    wetGain.connect(audioCtx.destination);
+    return true;
+  } catch {
+    audioCtx = null;
+    analyser = null;
+    return false;
+  }
+}
+
+function setPreservesPitch(value) {
+  // Pitch should drop/rise with speed, like real slowed/sped-up versions.
+  try { audio.preservesPitch = value; } catch { /* unsupported */ }
+  try { audio.webkitPreservesPitch = value; } catch { /* unsupported */ }
+  try { audio.mozPreservesPitch = value; } catch { /* unsupported */ }
+}
+
+function applyLab() {
+  const track = currentTrack();
+  const isUpload = Boolean(track && track.kind === "upload");
+  // Speed applies to uploaded full songs; previews always play normally.
+  setPreservesPitch(false);
+  audio.playbackRate = isUpload ? labSettings.speed : 1;
+  if (audioCtx && dryGain && wetGain) {
+    const wet = isUpload ? labSettings.reverb * 0.9 : 0;
+    const dry = isUpload ? 1 - labSettings.reverb * 0.35 : 1;
+    const now = audioCtx.currentTime;
+    dryGain.gain.setTargetAtTime(dry, now, 0.05);
+    wetGain.gain.setTargetAtTime(wet, now, 0.05);
+  }
+  updateLabNote();
+}
+
+function updateLabNote() {
+  if (!els.labNote) return;
+  const track = currentTrack();
+  if (track && track.kind === "catalog") {
+    els.labNote.textContent =
+      "A catalogue preview is playing, so Remix Lab is paused for it. " +
+      "Remix Lab works on your uploaded full songs — play one from Downloads to slow it down with reverb.";
+  } else if (track && track.kind === "upload") {
+    els.labNote.textContent =
+      "Now remixing “" + track.title + "” live at " +
+      labSettings.speed.toFixed(2) + "× with " +
+      Math.round(labSettings.reverb * 100) + "% reverb. Full song, offline.";
+  } else {
+    els.labNote.textContent =
+      "Remix Lab turns your own uploaded full songs into slowed + reverb versions, live. " +
+      "Upload a song in Downloads, play it, then shape it here.";
+  }
+}
+
+function renderLab() {
+  els.labSpeed.value = String(labSettings.speed);
+  els.labReverb.value = String(labSettings.reverb);
+  els.labSpeedValue.textContent = labSettings.speed.toFixed(2) + "×";
+  els.labReverbValue.textContent = Math.round(labSettings.reverb * 100) + "%";
+  $$(".lab-preset").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.preset === labSettings.preset);
+    btn.setAttribute("aria-pressed", String(btn.dataset.preset === labSettings.preset));
+  });
+  updateLabNote();
+}
+
+function setLab(speed, reverb, preset) {
+  labSettings = {
+    speed: Math.min(1.1, Math.max(0.7, speed)),
+    reverb: Math.min(1, Math.max(0, reverb)),
+    preset: preset || "custom",
+  };
+  saveLabSettings();
+  renderLab();
+  const track = currentTrack();
+  if (track && track.kind === "upload") {
+    ensureAudioGraph();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  applyLab();
+}
+
+els.labSpeed.addEventListener("input", () => {
+  setLab(Number(els.labSpeed.value), labSettings.reverb, "custom");
+});
+els.labReverb.addEventListener("input", () => {
+  setLab(labSettings.speed, Number(els.labReverb.value), "custom");
+});
+$$(".lab-preset").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const preset = LAB_PRESETS[btn.dataset.preset];
+    if (preset) setLab(preset.speed, preset.reverb, btn.dataset.preset);
+  });
+});
+els.btnLab.addEventListener("click", () => {
+  const open = els.labPanel.hidden;
+  els.labPanel.hidden = !open;
+  els.btnLab.setAttribute("aria-expanded", String(open));
+  if (open) {
+    els.queuePanel.hidden = true;
+    els.btnQueue.setAttribute("aria-expanded", "false");
+    renderLab();
+  }
+});
+
+audio.addEventListener("play", () => {
+  const track = currentTrack();
+  if (track && track.kind === "upload") {
+    ensureAudioGraph();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  applyLab();
+});
+
 /* ---------- Visualiser ----------
    Real analyser for same-origin/blob audio where the browser allows it;
    animated bars as a graceful fallback (e.g. cross-origin previews). */
 (function visualiser() {
   const canvas = els.visualiser;
   const ctx = canvas.getContext("2d");
-  let analyser = null;
-  let audioCtx = null;
-  let sourceNode = null;
-
-  function ensureAnalyser() {
-    if (analyser || !window.AudioContext) return;
-    try {
-      audioCtx = new AudioContext();
-      sourceNode = audioCtx.createMediaElementSource(audio);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 128;
-      sourceNode.connect(analyser);
-      analyser.connect(audioCtx.destination);
-    } catch {
-      analyser = null; // fall back to animated bars
-    }
-  }
-  audio.addEventListener("play", () => {
-    // Only route through Web Audio for uploaded (blob) files; routing
-    // cross-origin previews can silence them in some browsers.
-    const track = currentTrack();
-    if (track && track.kind === "upload") {
-      ensureAnalyser();
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    }
-  });
+  // Uses the shared Remix Lab graph (analyser) for uploaded files;
+  // catalogue previews get animated bars instead.
 
   const bars = 36;
   let phase = 0;
@@ -792,12 +981,24 @@ const genreTerms = {
   All: "Kenya hits",
   Afrobeats: "Afrobeats",
   Amapiano: "Amapiano",
+  Arbantone: "Arbantone",
   "Bongo Flava": "Bongo Flava",
   "Kenyan Gospel": "Kenyan gospel",
-  Arbantone: "Arbantone",
-  "R&B": "R&B",
   "Hip Hop": "Hip Hop",
+  "R&B": "R&B",
   Reggae: "Reggae",
+  Dancehall: "Dancehall",
+  Phonk: "Phonk",
+  Funk: "Funk remix",
+  Drill: "Drill",
+  Pop: "Pop hits",
+  Rock: "Rock",
+  Jazz: "Jazz",
+  Classical: "Classical music",
+  Country: "Country music",
+  Latin: "Latin music",
+  "K-Pop": "K-Pop",
+  EDM: "EDM dance",
 };
 $$(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
@@ -811,12 +1012,76 @@ $$(".chip").forEach((chip) => {
   });
 });
 
-$$(".mix-card").forEach((card) => {
+$$(".mix-card, .mood-card").forEach((card) => {
   card.addEventListener("click", () => {
     showView("search");
     els.searchInput.value = card.dataset.mix;
     runSearch(card.dataset.mix, "search");
   });
+});
+
+/* ---------- Remix Collections & Daily Remix Pick ---------- */
+const COLLECTIONS = {
+  funk: {
+    title: "Funk Remix previews",
+    terms: ["funk remix", "brazilian funk remix", "phonk funk remix", "funk"],
+  },
+  drill: {
+    title: "Drill Remix previews",
+    terms: ["drill remix", "uk drill remix", "ny drill remix", "drill"],
+  },
+  "slowed-drill": {
+    title: "Slowed Drill previews",
+    terms: ["slowed reverb drill", "drill slowed reverb", "slowed drill", "drill remix slowed"],
+  },
+  emotional: {
+    title: "Emotional Slowed previews",
+    terms: ["slowed reverb emotional", "emotional slowed reverb", "sad songs slowed reverb", "slowed reverb"],
+  },
+};
+
+$$(".collection-card").forEach((card) => {
+  card.addEventListener("click", async () => {
+    const collection = COLLECTIONS[card.dataset.collection];
+    if (!collection) return;
+    showView("home");
+    els.homeTitle.textContent = collection.title;
+    els.searchInput.value = collection.terms[0];
+    const results = await runSearch(
+      collection.terms[0], "home", collection.terms.slice(1), collection.title.replace(" previews", ""));
+    if (results.length) {
+      els.homeResults.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+});
+
+const DAILY_PICKS = [
+  { title: "Funk Remix Friday Energy", terms: ["funk remix", "brazilian funk"] },
+  { title: "Slowed Drill Nights", terms: ["slowed reverb drill", "drill slowed"] },
+  { title: "Emotional Slowed + Reverb", terms: ["emotional slowed reverb", "sad slowed reverb"] },
+  { title: "Drill Remix Heat", terms: ["drill remix", "uk drill"] },
+  { title: "Phonk Funk Drive", terms: ["phonk funk", "phonk remix"] },
+  { title: "Kenya Vibes Remix", terms: ["Kenya remix", "Arbantone remix"] },
+  { title: "Dreamy Slowed Songs", terms: ["slowed reverb", "dreamy slowed songs"] },
+];
+function todaysPick() {
+  const now = new Date();
+  const dayNumber = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  return DAILY_PICKS[dayNumber % DAILY_PICKS.length];
+}
+const dailyPick = todaysPick();
+els.dailyPickTitle.textContent = dailyPick.title;
+els.dailyPickSub.textContent = "Tap for today’s “" + dailyPick.terms[0] + "” previews";
+els.dailyPick.addEventListener("click", async () => {
+  showView("home");
+  els.homeTitle.textContent = dailyPick.title;
+  els.searchInput.value = dailyPick.terms[0];
+  const results = await runSearch(
+    dailyPick.terms[0], "home", dailyPick.terms.slice(1), dailyPick.title);
+  if (results.length) {
+    els.homeResults.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
 
 $("#hero-play").addEventListener("click", async () => {
@@ -830,6 +1095,7 @@ $("#hero-play").addEventListener("click", async () => {
 });
 
 /* ---------- Init ---------- */
+renderLab();
 renderLibrary();
 renderQueue();
 loadUploads();
