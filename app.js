@@ -1,7 +1,9 @@
 "use strict";
 
 /* ALMEER — dependency-free music app.
-   Catalogue: public iTunes Search API previews (labelled, not downloadable).
+   Full songs: Audius public API streams (full length, stream only).
+   Catalogue Previews: public iTunes Search API 30-second previews,
+   only in their own labelled tab (not downloadable).
    Offline: the user's own uploaded audio files, stored in IndexedDB. */
 
 const $ = (sel) => document.querySelector(sel);
@@ -43,6 +45,17 @@ const els = {
   dialog: $("#playlist-dialog"),
   dialogList: $("#playlist-dialog-list"),
   visualiser: $("#visualiser"),
+  recentList: $("#recent-list"),
+  recentStatus: $("#recent-status"),
+  browseResults: $("#browse-results"),
+  browseStatus: $("#browse-status"),
+  browseTitle: $("#browse-results-title"),
+  radioResults: $("#radio-results"),
+  radioStatus: $("#radio-status"),
+  radioTitle: $("#radio-results-title"),
+  tabFull: $("#tab-full"),
+  tabPreviews: $("#tab-previews"),
+  homeNote: $("#home-results-note"),
   dailyPick: $("#daily-pick"),
   dailyPickTitle: $("#daily-pick-title"),
   dailyPickSub: $("#daily-pick-sub"),
@@ -56,7 +69,12 @@ const els = {
 };
 
 /* ---------- State ---------- */
-let catalogResults = [];
+let catalogResults = []; // current Listen Now list (full songs by default)
+let searchTracks = [];
+let browseTracks = [];
+let radioTracks = [];
+let searchMode = "full"; // full | previews
+let lastSearchTerm = "";
 let uploads = []; // metadata only; blobs live in IndexedDB
 let queue = [];
 let queueIndex = -1;
@@ -75,6 +93,7 @@ function loadJSON(key, fallback) {
 }
 let favourites = loadJSON("almeer-favourites", []);
 let playlists = loadJSON("almeer-playlists", []);
+let recentlyPlayed = loadJSON("almeer-recently-played", []);
 
 function saveFavourites() {
   localStorage.setItem("almeer-favourites", JSON.stringify(favourites));
@@ -151,6 +170,73 @@ async function uploadObjectUrl(id) {
   const url = URL.createObjectURL(record.blob);
   objectUrls.set(id, url);
   return url;
+}
+
+/* ---------- Full songs (Audius public API) ---------- */
+function mapAudiusTrack(item) {
+  const art = item.artwork || {};
+  return {
+    kind: "audius",
+    id: String(item.id),
+    title: item.title || "Unknown title",
+    artist: (item.user && item.user.name) || "Unknown artist",
+    album: item.genre || "",
+    artwork: art["480x480"] || art["150x150"] || art["1000x1000"] || "",
+    duration: Number(item.duration) || 0,
+    streamUrl: "https://api.audius.co/v1/tracks/" + encodeURIComponent(item.id) +
+      "/stream?app_name=ALMEER",
+    permalink: item.permalink ? "https://audius.co" + item.permalink : "",
+    genre: item.genre || "",
+  };
+}
+
+function isFullSong(item) {
+  const d = Number(item.duration) || 0;
+  // Full songs only: at least a minute, and skip hour-long mixes so
+  // collections feel like songs (2-5 minutes), not DJ sets.
+  return item.is_streamable !== false && d >= 60 && d <= 900;
+}
+
+async function audiusFetch(path) {
+  const res = await fetch("https://api.audius.co/v1" + path);
+  if (!res.ok) throw new Error("Full-song search failed (" + res.status + ")");
+  const data = await res.json();
+  const seen = new Set();
+  return (data.data || []).filter(isFullSong).map(mapAudiusTrack).filter((t) => {
+    const key = (t.title + "|" + t.artist).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function searchFullSongs(term) {
+  return audiusFetch("/tracks/search?query=" + encodeURIComponent(term) +
+    "&app_name=ALMEER");
+}
+
+function trendingFullSongs() {
+  return audiusFetch("/tracks/trending?app_name=ALMEER");
+}
+
+async function searchFullSongsMulti(terms) {
+  const seen = new Set();
+  const merged = [];
+  let lastError = null;
+  for (const term of terms) {
+    try {
+      const results = await searchFullSongs(term);
+      results.forEach((track) => {
+        const key = track.id;
+        if (!seen.has(key)) { seen.add(key); merged.push(track); }
+      });
+    } catch (error) {
+      lastError = error;
+    }
+    if (merged.length >= 12) break;
+  }
+  if (merged.length === 0 && lastError) throw lastError;
+  return merged.slice(0, 24);
 }
 
 /* ---------- Catalogue search (iTunes previews) ---------- */
@@ -250,6 +336,7 @@ async function runSearch(term, target, fallbackTerms, label) {
       ? await searchCatalogueMulti([term].concat(fallbackTerms))
       : await searchCatalogue(term);
     if (isHome) catalogResults = results;
+    else searchTracks = results;
     if (results.length === 0) {
       statusEl.textContent = "No previews found for “" + shown + "”. Try another song or artist.";
       return results;
@@ -264,6 +351,69 @@ async function runSearch(term, target, fallbackTerms, label) {
   }
 }
 
+const FULL_TARGETS = {
+  home: () => [els.homeStatus, els.homeResults],
+  search: () => [els.searchStatus, els.searchResults],
+  browse: () => [els.browseStatus, els.browseResults],
+  radio: () => [els.radioStatus, els.radioResults],
+};
+
+async function runFullSearch(term, target, fallbackTerms, label) {
+  const [statusEl, listEl] = FULL_TARGETS[target]();
+  const shown = label || term;
+  statusEl.textContent = "Loading full songs for “" + shown + "”…";
+  listEl.innerHTML = "";
+  try {
+    const results = fallbackTerms && fallbackTerms.length
+      ? await searchFullSongsMulti([term].concat(fallbackTerms))
+      : await searchFullSongs(term);
+    if (results.length === 0) throw new Error("No full songs found");
+    if (target === "home") catalogResults = results;
+    if (target === "search") searchTracks = results;
+    if (target === "browse") browseTracks = results;
+    if (target === "radio") radioTracks = results;
+    statusEl.textContent = results.length + " full song" +
+      (results.length === 1 ? "" : "s") + " for “" + shown +
+      "”. Tap ▶ — each one plays its whole length.";
+    renderTracks(listEl, results);
+    return results;
+  } catch (error) {
+    // Clear fallback: labelled catalogue previews, never a silent surprise.
+    statusEl.textContent = "Full songs could not load for “" + shown +
+      "”, so here are clearly labelled 30-second catalogue previews instead. " +
+      "Check your connection and tap again for full songs.";
+    try {
+      const previews = await searchCatalogueMulti([term].concat(fallbackTerms || []));
+      if (target === "home") catalogResults = previews;
+      if (target === "search") searchTracks = previews;
+      if (target === "browse") browseTracks = previews;
+      if (target === "radio") radioTracks = previews;
+      renderTracks(listEl, previews);
+      return previews;
+    } catch {
+      statusEl.textContent = "Music could not load right now. Check your connection and try again. " +
+        "Your offline uploads still work in Library → Downloads & Offline.";
+      return [];
+    }
+  }
+}
+
+async function loadTrending(target) {
+  const [statusEl, listEl] = FULL_TARGETS[target]();
+  statusEl.textContent = "Loading trending full songs…";
+  try {
+    const results = (await trendingFullSongs()).slice(0, 24);
+    if (results.length === 0) throw new Error("empty");
+    if (target === "home") catalogResults = results;
+    if (target === "browse") browseTracks = results;
+    statusEl.textContent = results.length + " trending full songs. Tap ▶ — each one plays its whole length.";
+    renderTracks(listEl, results);
+    return results;
+  } catch {
+    return runFullSearch("afrobeats", target, ["amapiano", "drill remix"], "Trending");
+  }
+}
+
 /* ---------- Rendering ---------- */
 function trackRow(track, context) {
   const li = document.createElement("li");
@@ -272,9 +422,13 @@ function trackRow(track, context) {
   if (cur && trackKey(cur) === trackKey(track)) li.classList.add("is-current");
 
   const isUpload = track.kind === "upload";
+  const isFull = track.kind === "audius";
   const badge = isUpload
     ? '<span class="badge offline">Offline • Full song</span>'
-    : '<span class="badge">Preview</span>';
+    : isFull
+      ? '<span class="badge full">Full song' +
+        (track.duration ? " • " + formatTime(track.duration) : "") + "</span>"
+      : '<span class="badge">Preview • 0:30</span>';
   const sub = isUpload
     ? escapeHtml(track.artist) + (track.size ? " • " + formatSize(track.size) : "")
     : escapeHtml(track.artist) + (track.album ? " • " + escapeHtml(track.album) : "");
@@ -312,7 +466,13 @@ function trackRow(track, context) {
   });
   addBtn("+List", "Add to playlist: " + track.title, () => openPlaylistDialog(track));
 
-  if (!isUpload && track.appleUrl) {
+  if (isFull && track.duration) {
+    const dur = document.createElement("span");
+    dur.className = "track-duration";
+    dur.textContent = formatTime(track.duration);
+    actions.appendChild(dur);
+  }
+  if (!isUpload && !isFull && track.appleUrl) {
     const a = document.createElement("a");
     a.href = track.appleUrl;
     a.target = "_blank";
@@ -340,7 +500,53 @@ function trackRow(track, context) {
 
 function renderTracks(listEl, tracks, context) {
   listEl.innerHTML = "";
-  tracks.forEach((track) => listEl.appendChild(trackRow(track, context || {})));
+  const ctx = Object.assign({}, context || {});
+  if (!ctx.tracks) ctx.tracks = tracks;
+  tracks.forEach((track, index) => {
+    const row = trackRow(track, ctx);
+    if (listEl.classList.contains("numbered")) {
+      const num = document.createElement("span");
+      num.className = "track-number";
+      num.textContent = String(index + 1);
+      row.insertBefore(num, row.firstChild);
+    }
+    listEl.appendChild(row);
+  });
+}
+
+function renderRecentlyPlayed() {
+  els.recentList.innerHTML = "";
+  if (!recentlyPlayed.length) {
+    els.recentStatus.textContent = "Songs you play will appear here.";
+    return;
+  }
+  els.recentStatus.textContent = "";
+  recentlyPlayed.slice(0, 6).forEach((track) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "recent-card";
+    card.setAttribute("aria-label", "Play " + track.title + " by " + track.artist);
+    card.innerHTML =
+      '<img alt="" width="120" height="120" loading="lazy" src="' +
+        escapeHtml(track.artwork || "icon.svg") + '">' +
+      '<span class="recent-title">' + escapeHtml(track.title) + "</span>" +
+      '<span class="recent-artist">' + escapeHtml(track.artist) +
+        (track.duration ? " • " + formatTime(track.duration) : "") + "</span>";
+    card.addEventListener("click", () => {
+      queue = recentlyPlayed.slice();
+      playAt(queue.findIndex((t) => trackKey(t) === trackKey(track)));
+    });
+    els.recentList.appendChild(card);
+  });
+}
+
+function rememberPlayed(track) {
+  recentlyPlayed = [track].concat(
+    recentlyPlayed.filter((t) => trackKey(t) !== trackKey(track))).slice(0, 12);
+  try {
+    localStorage.setItem("almeer-recently-played", JSON.stringify(recentlyPlayed));
+  } catch { /* storage full/unavailable */ }
+  renderRecentlyPlayed();
 }
 
 function announceQueue(message) {
@@ -443,6 +649,7 @@ function refreshLists() {
   renderUploads();
   renderQueue();
   if (catalogResults.length) renderTracks(els.homeResults, catalogResults);
+  renderRecentlyPlayed();
   updatePlayerMeta();
 }
 
@@ -567,6 +774,10 @@ async function deleteUpload(track) {
   }
   favourites = favourites.filter((t) => trackKey(t) !== trackKey(track));
   saveFavourites();
+  recentlyPlayed = recentlyPlayed.filter((t) => trackKey(t) !== trackKey(track));
+  try {
+    localStorage.setItem("almeer-recently-played", JSON.stringify(recentlyPlayed));
+  } catch { /* ignore */ }
   playlists.forEach((pl) => {
     pl.tracks = pl.tracks.filter((t) => trackKey(t) !== trackKey(track));
   });
@@ -579,8 +790,12 @@ async function deleteUpload(track) {
 function playFromList(track, context) {
   // Build a queue from the list the track came from when we can.
   let source = null;
-  if (track.kind === "upload") source = uploads;
+  if (context && context.tracks && context.tracks.length) source = context.tracks;
+  else if (track.kind === "upload") source = uploads;
   else if (catalogResults.some((t) => trackKey(t) === trackKey(track))) source = catalogResults;
+  else if (searchTracks.some((t) => trackKey(t) === trackKey(track))) source = searchTracks;
+  else if (browseTracks.some((t) => trackKey(t) === trackKey(track))) source = browseTracks;
+  else if (radioTracks.some((t) => trackKey(t) === trackKey(track))) source = radioTracks;
   else if (favourites.some((t) => trackKey(t) === trackKey(track))) source = favourites;
   if (context && context.playlistId) {
     const pl = playlists.find((p) => p.id === context.playlistId);
@@ -606,10 +821,15 @@ async function playAt(index) {
       els.playerArtist.textContent = "File missing from offline storage";
       return;
     }
+  } else if (track.kind === "audius") {
+    src = track.streamUrl;
   } else {
     src = track.previewUrl;
   }
   audio.src = src;
+  els.timeCurrent.textContent = "0:00";
+  els.timeTotal.textContent = track.duration ? formatTime(track.duration) : "0:00";
+  rememberPlayed(track);
   updatePlayerMeta();
   renderQueue();
   applyLab();
@@ -626,7 +846,8 @@ function updatePlayerMeta() {
   if (!track) return;
   els.playerTitle.textContent = track.title;
   els.playerArtist.textContent = track.artist +
-    (track.kind === "catalog" ? " • Preview" : " • Offline");
+    (track.kind === "catalog" ? " • Preview"
+      : track.kind === "audius" ? " • Full song" : " • Offline");
   els.playerArt.src = track.artwork || "icon.svg";
   els.playerArt.alt = track.album ? track.album + " artwork" : "";
   els.btnFavourite.textContent = isFavourite(track) ? "♥" : "♡";
@@ -736,10 +957,12 @@ els.volume.addEventListener("input", () => {
 audio.volume = Number(els.volume.value);
 
 /* ---------- Web Audio graph + ALMEER Remix Lab ----------
-   The graph is created only when an uploaded (blob) song plays, so
-   cross-origin catalogue previews are never routed through Web Audio
-   before that. Once the graph exists, previews run dry at normal speed;
-   Remix Lab speed/reverb apply to uploaded full songs only. */
+   Audius streams and iTunes previews both send CORS headers
+   (Access-Control-Allow-Origin: *), verified 26 Dec 2026, so routing
+   them through Web Audio does not silence them. The graph is created
+   when a full song (Audius stream or uploaded blob) plays. Remix Lab
+   speed + reverb apply to full songs; catalogue previews run dry at
+   normal speed. */
 let audioCtx = null;
 let analyser = null;
 let sourceNode = null;
@@ -810,15 +1033,19 @@ function setPreservesPitch(value) {
   try { audio.mozPreservesPitch = value; } catch { /* unsupported */ }
 }
 
+function isFullTrack(track) {
+  return Boolean(track && (track.kind === "upload" || track.kind === "audius"));
+}
+
 function applyLab() {
   const track = currentTrack();
-  const isUpload = Boolean(track && track.kind === "upload");
-  // Speed applies to uploaded full songs; previews always play normally.
+  const isFull = isFullTrack(track);
+  // Speed + reverb apply to full songs; previews always play normally.
   setPreservesPitch(false);
-  audio.playbackRate = isUpload ? labSettings.speed : 1;
+  audio.playbackRate = isFull ? labSettings.speed : 1;
   if (audioCtx && dryGain && wetGain) {
-    const wet = isUpload ? labSettings.reverb * 0.9 : 0;
-    const dry = isUpload ? 1 - labSettings.reverb * 0.35 : 1;
+    const wet = isFull ? labSettings.reverb * 0.9 : 0;
+    const dry = isFull ? 1 - labSettings.reverb * 0.35 : 1;
     const now = audioCtx.currentTime;
     dryGain.gain.setTargetAtTime(dry, now, 0.05);
     wetGain.gain.setTargetAtTime(wet, now, 0.05);
@@ -831,17 +1058,18 @@ function updateLabNote() {
   const track = currentTrack();
   if (track && track.kind === "catalog") {
     els.labNote.textContent =
-      "A catalogue preview is playing, so Remix Lab is paused for it. " +
-      "Remix Lab works on your uploaded full songs — play one from Downloads to slow it down with reverb.";
-  } else if (track && track.kind === "upload") {
+      "A 30-second catalogue preview is playing, so Remix Lab is paused for it. " +
+      "Remix Lab works on full songs — play one from Listen Now or your uploads to slow it down with reverb.";
+  } else if (isFullTrack(track)) {
     els.labNote.textContent =
       "Now remixing “" + track.title + "” live at " +
       labSettings.speed.toFixed(2) + "× with " +
-      Math.round(labSettings.reverb * 100) + "% reverb. Full song, offline.";
+      Math.round(labSettings.reverb * 100) + "% reverb. Full song" +
+      (track.kind === "upload" ? ", offline." : ".");
   } else {
     els.labNote.textContent =
-      "Remix Lab turns your own uploaded full songs into slowed + reverb versions, live. " +
-      "Upload a song in Downloads, play it, then shape it here.";
+      "Remix Lab turns full songs into slowed + reverb versions, live — " +
+      "streamed full songs and your uploads. Play a full song, then shape it here.";
   }
 }
 
@@ -866,7 +1094,7 @@ function setLab(speed, reverb, preset) {
   saveLabSettings();
   renderLab();
   const track = currentTrack();
-  if (track && track.kind === "upload") {
+  if (isFullTrack(track)) {
     ensureAudioGraph();
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   }
@@ -898,7 +1126,7 @@ els.btnLab.addEventListener("click", () => {
 
 audio.addEventListener("play", () => {
   const track = currentTrack();
-  if (track && track.kind === "upload") {
+  if (isFullTrack(track)) {
     ensureAudioGraph();
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   }
@@ -929,7 +1157,7 @@ audio.addEventListener("play", () => {
 
     let values = null;
     const track = currentTrack();
-    if (analyser && track && track.kind === "upload" && playing) {
+    if (analyser && isFullTrack(track) && playing) {
       const data = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(data);
       values = Array.from({ length: bars }, (_, i) =>
@@ -960,7 +1188,8 @@ audio.addEventListener("play", () => {
 function showView(name) {
   $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
   $$(".nav-btn").forEach((b) => {
-    const active = b.dataset.view === name;
+    const active = b.dataset.view === name ||
+      (name === "downloads" && b.dataset.view === "library");
     b.classList.toggle("is-active", active);
     if (active) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
@@ -968,75 +1197,133 @@ function showView(name) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 $$(".nav-btn").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+$$("[data-goto]").forEach((b) =>
+  b.addEventListener("click", () => showView(b.dataset.goto)));
+
+function setSearchMode(mode) {
+  searchMode = mode;
+  const full = mode === "full";
+  els.tabFull.classList.toggle("is-active", full);
+  els.tabPreviews.classList.toggle("is-active", !full);
+  els.tabFull.setAttribute("aria-pressed", String(full));
+  els.tabPreviews.setAttribute("aria-pressed", String(!full));
+}
+els.tabFull.addEventListener("click", () => {
+  setSearchMode("full");
+  if (lastSearchTerm) runFullSearch(lastSearchTerm, "search");
+});
+els.tabPreviews.addEventListener("click", () => {
+  setSearchMode("previews");
+  if (lastSearchTerm) {
+    els.searchStatus.textContent =
+      "Catalogue Previews: 30-second Apple catalogue clips. Full songs are on the Full Songs tab.";
+    runSearch(lastSearchTerm, "search");
+  }
+});
 
 els.searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const term = els.searchInput.value.trim();
   if (!term) return;
+  lastSearchTerm = term;
   showView("search");
-  runSearch(term, "search");
+  if (searchMode === "full") runFullSearch(term, "search");
+  else runSearch(term, "search");
 });
 
 const genreTerms = {
-  All: "Kenya hits",
-  Afrobeats: "Afrobeats",
-  Amapiano: "Amapiano",
-  Arbantone: "Arbantone",
-  "Bongo Flava": "Bongo Flava",
-  "Kenyan Gospel": "Kenyan gospel",
-  "Hip Hop": "Hip Hop",
-  "R&B": "R&B",
-  Reggae: "Reggae",
-  Dancehall: "Dancehall",
-  Phonk: "Phonk",
-  Funk: "Funk remix",
-  Drill: "Drill",
-  Pop: "Pop hits",
-  Rock: "Rock",
-  Jazz: "Jazz",
-  Classical: "Classical music",
-  Country: "Country music",
-  Latin: "Latin music",
-  "K-Pop": "K-Pop",
-  EDM: "EDM dance",
+  All: "afrobeats",
+  Afrobeats: "afrobeats",
+  Amapiano: "amapiano",
+  Arbantone: "arbantone",
+  "Bongo Flava": "bongo flava",
+  "Kenyan Gospel": "gospel",
+  "Hip Hop": "hip hop",
+  "R&B": "rnb love songs",
+  Reggae: "reggae",
+  Dancehall: "dancehall",
+  Phonk: "phonk",
+  Funk: "funk remix",
+  Drill: "drill remix",
+  Pop: "pop",
+  Rock: "rock",
+  Jazz: "jazz",
+  Classical: "classical piano",
+  Country: "country",
+  Latin: "latin",
+  "K-Pop": "k-pop",
+  EDM: "edm",
+};
+const genreFallbacks = {
+  Arbantone: ["gengetone", "afrobeats"],
+  "Bongo Flava": ["bongo", "afrobeats"],
+  "Kenyan Gospel": ["gospel worship", "worship"],
+  "K-Pop": ["kpop", "pop"],
+  Classical: ["piano", "orchestra"],
 };
 $$(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     $$(".chip").forEach((c) =>
       c.classList.toggle("is-active", c.dataset.genre === chip.dataset.genre));
     const term = genreTerms[chip.dataset.genre] || chip.dataset.genre;
-    els.homeTitle.textContent = chip.dataset.genre === "All"
-      ? "Trending previews"
-      : chip.dataset.genre + " previews";
-    runSearch(term, "home");
+    const fallbacks = genreFallbacks[chip.dataset.genre] || [];
+    const inSearch = Boolean(chip.closest("#view-search"));
+    if (inSearch && searchMode === "previews") {
+      lastSearchTerm = term;
+      runSearch(term, "search");
+      return;
+    }
+    if (inSearch) {
+      lastSearchTerm = term;
+      runFullSearch(term, "search", fallbacks, chip.dataset.genre);
+      return;
+    }
+    els.browseTitle.textContent = chip.dataset.genre === "All"
+      ? "Trending Full Songs"
+      : chip.dataset.genre + " — Full Songs";
+    if (chip.dataset.genre === "All") loadTrending("browse");
+    else runFullSearch(term, "browse", fallbacks, chip.dataset.genre);
   });
 });
 
-$$(".mix-card, .mood-card").forEach((card) => {
+$$(".mix-card").forEach((card) => {
   card.addEventListener("click", () => {
-    showView("search");
-    els.searchInput.value = card.dataset.mix;
-    runSearch(card.dataset.mix, "search");
+    showView("radio");
+    els.radioTitle.textContent = card.querySelector(".mix-title").textContent + " Radio";
+    runFullSearch(card.dataset.mix, "radio", [], card.querySelector(".mix-title").textContent);
+  });
+});
+
+$$(".mood-tile").forEach((card) => {
+  card.addEventListener("click", async () => {
+    const name = card.querySelector("span").textContent;
+    els.radioTitle.textContent = name + " Radio";
+    const results = await runFullSearch(card.dataset.mix, "radio",
+      ["slowed reverb", "afrobeats"], name);
+    if (results.length) {
+      queue = results.slice();
+      playAt(0);
+    }
   });
 });
 
 /* ---------- Remix Collections & Daily Remix Pick ---------- */
 const COLLECTIONS = {
   funk: {
-    title: "Funk Remix previews",
-    terms: ["funk remix", "brazilian funk remix", "phonk funk remix", "funk"],
+    title: "Funk Remix — Full Songs",
+    terms: ["funk remix", "brazilian funk", "phonk funk", "funk"],
   },
   drill: {
-    title: "Drill Remix previews",
-    terms: ["drill remix", "uk drill remix", "ny drill remix", "drill"],
+    title: "Drill Remix — Full Songs",
+    terms: ["drill remix", "uk drill", "drill"],
   },
   "slowed-drill": {
-    title: "Slowed Drill previews",
-    terms: ["slowed reverb drill", "drill slowed reverb", "slowed drill", "drill remix slowed"],
+    title: "Slowed Drill — Full Songs",
+    terms: ["slowed reverb drill", "drill slowed reverb", "slowed drill", "drill remix"],
   },
   emotional: {
-    title: "Emotional Slowed previews",
-    terms: ["slowed reverb emotional", "emotional slowed reverb", "sad songs slowed reverb", "slowed reverb"],
+    title: "Emotional Slowed — Full Songs",
+    terms: ["emotional slowed reverb", "sad slowed reverb", "slowed reverb emotional", "slowed reverb"],
   },
 };
 
@@ -1046,9 +1333,11 @@ $$(".collection-card").forEach((card) => {
     if (!collection) return;
     showView("home");
     els.homeTitle.textContent = collection.title;
+    els.homeNote.textContent = "Full songs";
     els.searchInput.value = collection.terms[0];
-    const results = await runSearch(
-      collection.terms[0], "home", collection.terms.slice(1), collection.title.replace(" previews", ""));
+    const results = await runFullSearch(
+      collection.terms[0], "home", collection.terms.slice(1),
+      collection.title.replace(" — Full Songs", ""));
     if (results.length) {
       els.homeResults.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -1058,11 +1347,11 @@ $$(".collection-card").forEach((card) => {
 const DAILY_PICKS = [
   { title: "Funk Remix Friday Energy", terms: ["funk remix", "brazilian funk"] },
   { title: "Slowed Drill Nights", terms: ["slowed reverb drill", "drill slowed"] },
-  { title: "Emotional Slowed + Reverb", terms: ["emotional slowed reverb", "sad slowed reverb"] },
+  { title: "Emotional Slowed + Reverb", terms: ["sad slowed reverb", "slowed reverb"] },
   { title: "Drill Remix Heat", terms: ["drill remix", "uk drill"] },
-  { title: "Phonk Funk Drive", terms: ["phonk funk", "phonk remix"] },
-  { title: "Kenya Vibes Remix", terms: ["Kenya remix", "Arbantone remix"] },
-  { title: "Dreamy Slowed Songs", terms: ["slowed reverb", "dreamy slowed songs"] },
+  { title: "Phonk Funk Drive", terms: ["phonk funk", "phonk"] },
+  { title: "Kenya Vibes Remix", terms: ["afrobeats remix", "amapiano"] },
+  { title: "Dreamy Slowed Songs", terms: ["slowed reverb", "dreamy slowed"] },
 ];
 function todaysPick() {
   const now = new Date();
@@ -1072,12 +1361,13 @@ function todaysPick() {
 }
 const dailyPick = todaysPick();
 els.dailyPickTitle.textContent = dailyPick.title;
-els.dailyPickSub.textContent = "Tap for today’s “" + dailyPick.terms[0] + "” previews";
+els.dailyPickSub.textContent = "Tap for today’s “" + dailyPick.terms[0] + "” full songs";
 els.dailyPick.addEventListener("click", async () => {
   showView("home");
   els.homeTitle.textContent = dailyPick.title;
+  els.homeNote.textContent = "Full songs";
   els.searchInput.value = dailyPick.terms[0];
-  const results = await runSearch(
+  const results = await runFullSearch(
     dailyPick.terms[0], "home", dailyPick.terms.slice(1), dailyPick.title);
   if (results.length) {
     els.homeResults.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1086,7 +1376,7 @@ els.dailyPick.addEventListener("click", async () => {
 
 $("#hero-play").addEventListener("click", async () => {
   if (catalogResults.length === 0) {
-    await runSearch("Kenya hits", "home");
+    await loadTrending("home");
   }
   if (catalogResults.length) {
     queue = catalogResults.slice();
@@ -1098,8 +1388,10 @@ $("#hero-play").addEventListener("click", async () => {
 renderLab();
 renderLibrary();
 renderQueue();
+renderRecentlyPlayed();
 loadUploads();
-runSearch("Kenya hits", "home");
+loadTrending("home");
+loadTrending("browse");
 
 if ("serviceWorker" in navigator &&
     (location.protocol === "https:" || location.hostname === "localhost" ||

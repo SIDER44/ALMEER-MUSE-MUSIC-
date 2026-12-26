@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ALMEER — a colourful blue-and-purple music app. Funk and drill remix collections, slowed + reverb, song previews, playlists, and your own uploaded music offline.">
+  <meta name="description" content="ALMEER — a blue-and-purple music app with full songs, funk and drill remix collections, slowed + reverb, playlists, and your own uploaded music offline.">
   <meta name="theme-color" content="#172a8f">
   <title>ALMEER — Every sound. Your world.</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">♪</div>
         <div>
-          <h1 class="wordmark">ALMEER</h1>
+          <p class="wordmark">ALMEER</p>
           <p class="tagline">Every sound. Your world.</p>
         </div>
       </div>
@@ -24,15 +24,105 @@
     </header>
 
     <form class="searchbar" id="search-form" role="search">
-      <label class="visually-hidden" for="search-input">Search songs, artists, albums</label>
+      <label class="visually-hidden" for="search-input">Artists, Songs, Lyrics and More</label>
       <span class="search-icon" aria-hidden="true">⌕</span>
-      <input id="search-input" type="search" placeholder="Search songs, artists, albums…" autocomplete="off" enterkeyhint="search">
+      <input id="search-input" type="search" placeholder="Artists, Songs, Lyrics and More" autocomplete="off" enterkeyhint="search">
       <button type="submit" class="search-btn">Search</button>
     </form>
 
     <main>
-      <!-- HOME -->
-      <section class="view is-active" id="view-home" aria-label="Home">
+      <!-- LISTEN NOW -->
+      <section class="view is-active" id="view-home" aria-label="Listen Now">
+        <h1 class="large-title">Listen Now</h1>
+        <p class="large-subtitle">Full songs • Funk • Drill • Slowed + Reverb</p>
+
+        <div class="hero">
+          <p class="hero-kicker">Blue × Purple • Full songs</p>
+          <h2>Today’s<br>Top Hits</h2>
+          <div class="hero-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <button class="hero-btn" id="hero-play" type="button">▶ Play full songs</button>
+        </div>
+
+        <button class="daily-pick" id="daily-pick" type="button">
+          <span class="daily-kicker">✦ Daily Remix Pick</span>
+          <span class="daily-title" id="daily-pick-title">Today’s remix</span>
+          <span class="daily-sub" id="daily-pick-sub">Tap for today’s full songs</span>
+        </button>
+
+        <div class="section-head ruled">
+          <h2>Recently Played</h2>
+          <span class="section-note">Your full songs</span>
+        </div>
+        <p class="status" id="recent-status" role="status">Songs you play will appear here.</p>
+        <div class="recent-grid" id="recent-list"></div>
+
+        <div class="section-head ruled">
+          <h2>Remix Collections</h2>
+          <span class="section-note">Full songs</span>
+        </div>
+        <div class="collection-grid">
+          <button class="collection-card collection-funk" type="button" data-collection="funk">
+            <span class="collection-icon" aria-hidden="true">🪩</span>
+            <span class="collection-title">Funk Remix</span>
+            <span class="collection-sub">Brazilian funk • Phonk funk</span>
+            <span class="collection-meta">Full songs</span>
+          </button>
+          <button class="collection-card collection-drill" type="button" data-collection="drill">
+            <span class="collection-icon" aria-hidden="true">🥁</span>
+            <span class="collection-title">Drill Remix</span>
+            <span class="collection-sub">UK • NY • Chicago drill</span>
+            <span class="collection-meta">Full songs</span>
+          </button>
+          <button class="collection-card collection-slowed-drill" type="button" data-collection="slowed-drill">
+            <span class="collection-icon" aria-hidden="true">🌙</span>
+            <span class="collection-title">Slowed Drill</span>
+            <span class="collection-sub">Slowed + reverb drill</span>
+            <span class="collection-meta">Full songs</span>
+          </button>
+          <button class="collection-card collection-emotional" type="button" data-collection="emotional">
+            <span class="collection-icon" aria-hidden="true">💜</span>
+            <span class="collection-title">Emotional Slowed</span>
+            <span class="collection-sub">Sad songs • Slowed + reverb</span>
+            <span class="collection-meta">Full songs</span>
+          </button>
+        </div>
+
+        <div class="section-head ruled">
+          <h2>Made for Eunice</h2>
+        </div>
+        <div class="mix-grid">
+          <button class="mix-card mix-kenya" type="button" data-mix="afrobeats">
+            <span class="mix-icon" aria-hidden="true">♪</span>
+            <span class="mix-title">Kenya Vibes</span>
+            <span class="mix-sub">Afrobeats • Amapiano</span>
+          </button>
+          <button class="mix-card mix-afro" type="button" data-mix="amapiano">
+            <span class="mix-icon" aria-hidden="true">♫</span>
+            <span class="mix-title">Afro Wave</span>
+            <span class="mix-sub">Amapiano • Afro house</span>
+          </button>
+          <button class="mix-card mix-love" type="button" data-mix="love songs rnb">
+            <span class="mix-icon" aria-hidden="true">♥</span>
+            <span class="mix-title">Love Songs</span>
+            <span class="mix-sub">R&amp;B • Soul</span>
+          </button>
+        </div>
+
+        <div class="section-head ruled">
+          <h2 id="home-results-title">Top Songs</h2>
+          <span class="section-note" id="home-results-note">Full songs</span>
+        </div>
+        <p class="status" id="home-status" role="status"></p>
+        <ol class="track-list numbered" id="home-results"></ol>
+      </section>
+
+      <!-- BROWSE -->
+      <section class="view" id="view-browse" aria-label="Browse">
+        <h1 class="large-title">Browse</h1>
+        <p class="large-subtitle">Every type of song, in full</p>
+
         <div class="chips" role="group" aria-label="Genres">
           <button class="chip is-active" data-genre="All" type="button">All</button>
           <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
@@ -57,95 +147,123 @@
           <button class="chip" data-genre="EDM" type="button">EDM</button>
         </div>
 
-        <div class="hero">
-          <p class="hero-kicker">Blue × Purple • Trending in Kenya</p>
-          <h2>Today’s<br>Top Hits</h2>
-          <div class="hero-bars" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <button class="hero-btn" id="hero-play" type="button">▶ Play trending previews</button>
-        </div>
-
-        <button class="daily-pick" id="daily-pick" type="button">
-          <span class="daily-kicker">✦ Daily Remix Pick</span>
-          <span class="daily-title" id="daily-pick-title">Today’s remix</span>
-          <span class="daily-sub" id="daily-pick-sub">Tap to hear today’s previews</span>
-        </button>
-
-        <div class="section-head">
+        <div class="section-head ruled">
           <h2>Remix Collections</h2>
-          <span class="section-note">Previews • Full song on Apple Music</span>
+          <span class="section-note">Full songs</span>
         </div>
         <div class="collection-grid">
           <button class="collection-card collection-funk" type="button" data-collection="funk">
             <span class="collection-icon" aria-hidden="true">🪩</span>
             <span class="collection-title">Funk Remix</span>
             <span class="collection-sub">Brazilian funk • Phonk funk</span>
+            <span class="collection-meta">Full songs</span>
           </button>
           <button class="collection-card collection-drill" type="button" data-collection="drill">
             <span class="collection-icon" aria-hidden="true">🥁</span>
             <span class="collection-title">Drill Remix</span>
             <span class="collection-sub">UK • NY • Chicago drill</span>
+            <span class="collection-meta">Full songs</span>
           </button>
           <button class="collection-card collection-slowed-drill" type="button" data-collection="slowed-drill">
             <span class="collection-icon" aria-hidden="true">🌙</span>
             <span class="collection-title">Slowed Drill</span>
             <span class="collection-sub">Slowed + reverb drill</span>
+            <span class="collection-meta">Full songs</span>
           </button>
           <button class="collection-card collection-emotional" type="button" data-collection="emotional">
             <span class="collection-icon" aria-hidden="true">💜</span>
             <span class="collection-title">Emotional Slowed</span>
             <span class="collection-sub">Sad songs • Slowed + reverb</span>
+            <span class="collection-meta">Full songs</span>
           </button>
         </div>
 
-        <div class="section-head">
+        <div class="section-head ruled">
+          <h2 id="browse-results-title">Trending Full Songs</h2>
+          <span class="section-note">Full songs</span>
+        </div>
+        <p class="status" id="browse-status" role="status"></p>
+        <ol class="track-list numbered" id="browse-results"></ol>
+      </section>
+
+      <!-- RADIO -->
+      <section class="view" id="view-radio" aria-label="Radio">
+        <h1 class="large-title">Radio</h1>
+        <p class="large-subtitle">Mood mixes that keep playing</p>
+
+        <div class="section-head ruled">
           <h2>Mood Mixes</h2>
+          <span class="section-note">Full songs, continuous play</span>
         </div>
-        <div class="mood-row" role="group" aria-label="Mood mixes">
-          <button class="mood-card" type="button" data-mix="night drive songs">🌃 Night Drive</button>
-          <button class="mood-card" type="button" data-mix="heartbreak sad songs">💔 Heartbreak</button>
-          <button class="mood-card" type="button" data-mix="drill workout">🏋️ Gym Drill</button>
-          <button class="mood-card" type="button" data-mix="Kenyan gospel worship">🙏 Sunday Gospel</button>
-          <button class="mood-card" type="button" data-mix="Sauti Sol Kenya">🇰🇪 Kenya Vibes</button>
-          <button class="mood-card" type="button" data-mix="slowed reverb">🌊 Slowed + Reverb</button>
-        </div>
-
-        <div class="section-head">
-          <h2>Made for Eunice</h2>
-        </div>
-        <div class="mix-grid">
-          <button class="mix-card mix-kenya" type="button" data-mix="Sauti Sol Kenya">
-            <span class="mix-icon" aria-hidden="true">♪</span>
-            <span class="mix-title">Kenya Vibes</span>
-            <span class="mix-sub">Arbantone • Gengetone</span>
-          </button>
-          <button class="mix-card mix-afro" type="button" data-mix="Afrobeats Amapiano">
-            <span class="mix-icon" aria-hidden="true">♫</span>
-            <span class="mix-title">Afro Wave</span>
-            <span class="mix-sub">Afrobeats • Amapiano</span>
-          </button>
-          <button class="mix-card mix-love" type="button" data-mix="R&B love songs">
-            <span class="mix-icon" aria-hidden="true">♥</span>
-            <span class="mix-title">Love Songs</span>
-            <span class="mix-sub">R&amp;B • Soul</span>
-          </button>
+        <div class="mood-grid" role="group" aria-label="Mood mixes">
+          <button class="mood-tile" type="button" data-mix="night drive">🌃<span>Night Drive</span></button>
+          <button class="mood-tile" type="button" data-mix="heartbreak sad songs">💔<span>Heartbreak</span></button>
+          <button class="mood-tile" type="button" data-mix="drill workout">🏋️<span>Gym Drill</span></button>
+          <button class="mood-tile" type="button" data-mix="gospel worship">🙏<span>Sunday Gospel</span></button>
+          <button class="mood-tile" type="button" data-mix="afrobeats amapiano">🇰🇪<span>Kenya Vibes</span></button>
+          <button class="mood-tile" type="button" data-mix="slowed reverb">🌊<span>Slowed + Reverb</span></button>
         </div>
 
-        <div class="section-head">
-          <h2 id="home-results-title">Trending previews</h2>
-          <span class="section-note">30-second previews</span>
+        <div class="section-head ruled">
+          <h2 id="radio-results-title">ALMEER Radio</h2>
+          <span class="section-note">Full songs</span>
         </div>
-        <p class="status" id="home-status" role="status"></p>
-        <ul class="track-list" id="home-results"></ul>
+        <p class="status" id="radio-status" role="status">Pick a mood above and ALMEER Radio will keep the full songs coming.</p>
+        <ol class="track-list numbered" id="radio-results"></ol>
+      </section>
+
+      <!-- LIBRARY -->
+      <section class="view" id="view-library" aria-label="Library">
+        <h1 class="large-title">Library</h1>
+        <p class="large-subtitle">Favourites, playlists and your offline music</p>
+
+        <button class="library-row" type="button" data-goto="downloads">
+          <span class="library-row-icon" aria-hidden="true">↓</span>
+          <span class="library-row-text"><strong>Downloads &amp; Offline</strong><small>Upload your own full songs</small></span>
+          <span aria-hidden="true">›</span>
+        </button>
+
+        <div class="section-head ruled">
+          <h2>♥ Favourites</h2>
+        </div>
+        <p class="status" id="favourites-status" role="status"></p>
+        <ul class="track-list" id="favourites-list"></ul>
+
+        <div class="section-head ruled">
+          <h2>Playlists</h2>
+        </div>
+        <form class="playlist-form" id="playlist-form">
+          <label class="visually-hidden" for="playlist-name">New playlist name</label>
+          <input id="playlist-name" type="text" placeholder="New playlist name…" maxlength="60" autocomplete="off">
+          <button type="submit">Create playlist</button>
+        </form>
+        <div id="playlists"></div>
+      </section>
+
+      <!-- DOWNLOADS / OFFLINE -->
+      <section class="view" id="view-downloads" aria-label="Downloads and offline">
+        <h1 class="large-title">Downloads</h1>
+        <p class="large-subtitle">Your own music, offline</p>
+        <div class="upload-card">
+          <p><strong>Your own music, offline.</strong></p>
+          <p>Upload MP3 or other audio files you own. They are saved in this browser (IndexedDB) so they play in full offline, and you can download them back any time. Streamed full songs and catalogue previews are not downloadable here.</p>
+          <label class="upload-btn" for="upload-input">⬆ Upload audio files</label>
+          <input id="upload-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple class="visually-hidden">
+          <p class="status" id="upload-status" role="status"></p>
+        </div>
+        <ul class="track-list" id="uploads-list"></ul>
       </section>
 
       <!-- SEARCH -->
       <section class="view" id="view-search" aria-label="Search">
-        <div class="section-head">
-          <h2>Search</h2>
-          <span class="section-note">Catalogue previews via iTunes</span>
+        <h1 class="large-title">Search</h1>
+        <p class="large-subtitle">Full songs first — previews only if you choose them</p>
+
+        <div class="segmented" role="group" aria-label="Search type">
+          <button class="segment is-active" id="tab-full" type="button" aria-pressed="true">Full Songs</button>
+          <button class="segment" id="tab-previews" type="button" aria-pressed="false">Catalogue Previews</button>
         </div>
+
         <div class="chips" role="group" aria-label="Search genres">
           <button class="chip" data-genre="All" type="button">All</button>
           <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
@@ -169,42 +287,8 @@
           <button class="chip" data-genre="K-Pop" type="button">K-Pop</button>
           <button class="chip" data-genre="EDM" type="button">EDM</button>
         </div>
-        <p class="status" id="search-status" role="status">Search for a song, artist or album above. Previews are clearly labelled; tap “Full song” to open it on Apple Music.</p>
-        <ul class="track-list" id="search-results"></ul>
-      </section>
-
-      <!-- LIBRARY -->
-      <section class="view" id="view-library" aria-label="Library">
-        <div class="section-head">
-          <h2>Your Library</h2>
-        </div>
-
-        <h3 class="sub-head">♥ Favourites</h3>
-        <p class="status" id="favourites-status" role="status"></p>
-        <ul class="track-list" id="favourites-list"></ul>
-
-        <h3 class="sub-head">Playlists</h3>
-        <form class="playlist-form" id="playlist-form">
-          <label class="visually-hidden" for="playlist-name">New playlist name</label>
-          <input id="playlist-name" type="text" placeholder="New playlist name…" maxlength="60" autocomplete="off">
-          <button type="submit">Create playlist</button>
-        </form>
-        <div id="playlists"></div>
-      </section>
-
-      <!-- DOWNLOADS / OFFLINE -->
-      <section class="view" id="view-downloads" aria-label="Downloads and offline">
-        <div class="section-head">
-          <h2>Downloads &amp; Offline</h2>
-        </div>
-        <div class="upload-card">
-          <p><strong>Your own music, offline.</strong></p>
-          <p>Upload MP3 or other audio files you own. They are saved in this browser (IndexedDB) so they play in full offline, and you can download them back any time. Catalogue previews cannot be downloaded.</p>
-          <label class="upload-btn" for="upload-input">⬆ Upload audio files</label>
-          <input id="upload-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple class="visually-hidden">
-          <p class="status" id="upload-status" role="status"></p>
-        </div>
-        <ul class="track-list" id="uploads-list"></ul>
+        <p class="status" id="search-status" role="status">Search above for full songs — they play their whole length, like 2:45. Catalogue Previews are the 30-second Apple catalogue clips, only when you tap that tab.</p>
+        <ol class="track-list numbered" id="search-results"></ol>
       </section>
     </main>
 
@@ -223,7 +307,7 @@
         <h2>🎛️ ALMEER Remix Lab</h2>
         <span class="badge lab-badge">Unique</span>
       </div>
-      <p class="status" id="lab-note" role="status">Remix Lab turns your own uploaded full songs into slowed + reverb versions, live. Upload a song in Downloads, play it, then shape it here.</p>
+      <p class="status" id="lab-note" role="status">Remix Lab slows full songs down with reverb, live — streamed full songs and your uploads. Play a full song, then shape it here.</p>
       <div class="lab-presets" role="group" aria-label="Remix Lab presets">
         <button class="lab-preset" type="button" data-preset="normal">Normal</button>
         <button class="lab-preset" type="button" data-preset="slowed">Slowed</button>
@@ -278,10 +362,11 @@
 
     <!-- BOTTOM NAV -->
     <nav class="bottom-nav" aria-label="Main">
-      <button class="nav-btn is-active" type="button" data-view="home" aria-current="page"><span aria-hidden="true">⌂</span>Home</button>
-      <button class="nav-btn" type="button" data-view="search"><span aria-hidden="true">⌕</span>Search</button>
+      <button class="nav-btn is-active" type="button" data-view="home" aria-current="page"><span aria-hidden="true">▶</span>Listen Now</button>
+      <button class="nav-btn" type="button" data-view="browse"><span aria-hidden="true">▦</span>Browse</button>
+      <button class="nav-btn" type="button" data-view="radio"><span aria-hidden="true">◎</span>Radio</button>
       <button class="nav-btn" type="button" data-view="library"><span aria-hidden="true">▤</span>Library</button>
-      <button class="nav-btn" type="button" data-view="downloads"><span aria-hidden="true">↓</span>Downloads</button>
+      <button class="nav-btn" type="button" data-view="search"><span aria-hidden="true">⌕</span>Search</button>
     </nav>
   </div>
 

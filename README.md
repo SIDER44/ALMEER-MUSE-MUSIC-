@@ -3,9 +3,12 @@
 **Every sound. Your world.**
 
 ALMEER is a colourful blue-and-purple music app that runs entirely in the
-browser — no build step, no dependencies, no API keys. Search a real music
-catalogue, play song previews, build playlists and favourites, and upload
-your own audio files to play in full offline.
+browser — no build step, no dependencies, no API keys. Play **full songs**
+(their whole length, like 2:45 — not 30-second clips), search funk and
+drill remixes and slowed + reverb, build playlists and favourites, and
+upload your own audio files to play in full offline.
+
+**Live:** <https://sider44.github.io/ALMEER-MUSE-MUSIC-/>
 
 ![Style](https://img.shields.io/badge/style-blue%20%C3%97%20purple-536dfe)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20JavaScript-0066ff)
@@ -13,32 +16,43 @@ your own audio files to play in full offline.
 
 ## Features
 
-- **Home** — trending hero, a **Daily Remix Pick** that rotates by date,
-  genre chips for every type of song (Afrobeats, Amapiano, Arbantone, Bongo,
-  Gospel, Hip Hop, R&B, Reggae, Dancehall, Phonk, Funk, Drill, Pop, Rock,
-  Jazz, Classical, Country, Latin, K-Pop, EDM), **Mood Mixes** (Night Drive,
-  Heartbreak, Gym Drill, Sunday Gospel, Kenya Vibes, Slowed + Reverb) and
-  “Made for Eunice” mixes.
+- **Listen Now** — Apple-Music-style layout in ALMEER's blue-and-purple:
+  big “Listen Now” title, trending hero, a **Daily Remix Pick** that rotates
+  by date, **Recently Played** cards, “Made for Eunice” mixes and a numbered
+  **Top Songs** list with full durations. Bottom navigation is Listen Now /
+  Browse / Radio / Library / Search, like Apple Music — in blue and purple.
+- **Full songs by default** — streamed in full via the public
+  [Audius API](https://audius.co). Funk remix, drill remix, slowed + reverb
+  and emotional songs play their whole length with real durations shown.
+- **Browse** — genre chips for every type of song (Afrobeats, Amapiano,
+  Arbantone, Bongo, Gospel, Hip Hop, R&B, Reggae, Dancehall, Phonk, Funk,
+  Drill, Pop, Rock, Jazz, Classical, Country, Latin, K-Pop, EDM) plus the
+  Remix Collections.
+- **Radio** — **Mood Mixes** (Night Drive, Heartbreak, Gym Drill, Sunday
+  Gospel, Kenya Vibes, Slowed + Reverb) that load full songs and keep
+  playing through the queue.
 - **Remix Collections** — Funk Remix (Brazilian funk / phonk funk), Drill
   Remix (UK / NY / Chicago drill), Slowed Drill (slowed + reverb drill) and
-  Emotional Slowed (sad songs, slowed + reverb). Each card runs a real
-  catalogue search with fallback terms and shows clearly labelled previews.
+  Emotional Slowed (sad songs, slowed + reverb). Each card searches Audius
+  with fallback terms and shows **full songs** with durations.
 - **🎛️ ALMEER Remix Lab** — the unique part. Play one of your own uploaded
   full songs and turn it into a slowed + reverb version live: speed control
   (0.70×–1.10×, default 0.82×, pitch drops like real slowed versions),
   reverb amount (Web Audio convolver with a generated impulse response),
   and presets — Normal, Slowed, Slowed + Reverb, Dreamy, Sped Up. Settings
-  persist in `localStorage`. Remix Lab applies to uploaded full songs;
-  catalogue previews always play normally (a note in the panel explains
-  this while a preview is playing).
-- **Search** — live catalogue search with artwork, artist and album, using
-  the public [iTunes Search API](https://performance-partners.apple.com/search-api).
-  Catalogue songs play as clearly labelled **30-second previews**, with a
-  “Full song ↗” link to Apple Music.
+  persist in `localStorage`. Remix Lab applies to full songs — streamed
+  Audius tracks and your uploads; catalogue previews always play normally
+  (a note in the panel explains this while a preview is playing).
+- **Search** — defaults to **Full Songs** (Audius) with artwork, artist and
+  duration. A separate **Catalogue Previews** tab holds the public
+  [iTunes Search API](https://performance-partners.apple.com/search-api)
+  30-second previews, clearly labelled, with a “Full song ↗” link to
+  Apple Music. Previews are never the default.
 - **Player** — play/pause, next/previous, seek, volume, shuffle, repeat
   (off / all / one), a play queue, and a canvas visualiser (real Web Audio
   analyser for uploaded files, animated bars otherwise).
-- **Library** — favourites and playlists, persisted in `localStorage`.
+- **Library** — favourites and playlists, persisted in `localStorage`,
+  plus the door to Downloads & Offline.
 - **Downloads & Offline** — upload your own MP3/audio files; they are stored
   in the browser with **IndexedDB**, play in full offline, can be downloaded
   back, and can be deleted.
@@ -47,16 +61,22 @@ your own audio files to play in full offline.
 - Responsive, mobile-first layout with accessible labels and visible
   keyboard-focus states.
 
-## The legal preview / upload model
+## The legal full-song / preview / upload model
 
 ALMEER does **not** pirate music:
 
-- Catalogue tracks are short previews served by Apple's public API. They are
-  labelled “Preview” in the app and **cannot be downloaded** in ALMEER.
-- Full songs in ALMEER are files **you upload yourself** and own the rights
-  to use. Only those files are stored offline and downloadable.
+- **Full songs** stream from Audius, a public platform where artists upload
+  their own music for streaming. They play in full and are **stream-only**
+  in ALMEER (no download button).
+- **Catalogue Previews** are short clips served by Apple's public API, in
+  their own labelled tab. They **cannot be downloaded** in ALMEER, and the
+  full commercial song lives on Apple Music (linked).
+- **Your uploads** are files you own the rights to use. Only those files
+  are stored offline and downloadable.
 - There is no stream-ripping, no YouTube downloading, and no bundled
-  copyrighted audio in this repository.
+  copyrighted audio in this repository. ALMEER's catalogue is not Apple
+  Music's catalogue — full Apple Music playback would need an Apple Music
+  subscription and developer account.
 
 ## Run it locally
 
@@ -82,40 +102,24 @@ npx serve .
 
 Then visit <http://localhost:8000>.
 
-## Deploy on Netlify (recommended, free)
+## Live on GitHub Pages (free)
 
-Netlify connects to a **private** GitHub repository on its free plan, so
-your code stays private and every push to GitHub redeploys automatically.
+ALMEER is live at <https://sider44.github.io/ALMEER-MUSE-MUSIC-/> from the
+public repository `SIDER44/ALMEER-MUSE-MUSIC-`, deploying from the `main`
+branch root. Every push to `main` redeploys automatically. No build step
+or secrets are required.
 
-1. Sign in at [Netlify](https://www.netlify.com/) (free account).
-2. Choose **Add new site → Import an existing project → GitHub** and
-   authorise Netlify to access your repository
-   (e.g. `SIDER44/ALMEER-MUSE-MUSIC-`).
-3. Build settings: **build command — leave empty** (no build step),
-   **publish directory — `.`** (the repository root, where `index.html`
-   lives).
-4. Click **Deploy site**. Netlify gives you a live link like
-   `https://your-site-name.netlify.app` — you can rename the site in
-   **Site settings → Change site name**.
-5. Future updates: push to the `main` branch on GitHub and Netlify
-   redeploys on its own. No secrets or environment variables are needed.
-
-## Deploy on GitHub Pages (alternative)
-
-1. Push this repository to GitHub.
-2. In the repository, go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select the `main` branch and the `/ (root)` folder, then **Save**.
-5. Your app will be live at
-   `https://<your-username>.github.io/almeer-music-app/`.
-
-No build step or secrets are required.
+To set up your own copy: push to GitHub, then **Settings → Pages → Build
+and deployment → Deploy from a branch → `main` / `/ (root)` → Save**.
+(On a free GitHub account the repository must be public for Pages;
+Netlify and Cloudflare Pages can deploy from a private repository on
+their free plans instead.)
 
 ## Project structure
 
 ```text
 almeer-music-app/
-├── index.html            # App shell: Home, Search, Library, Downloads, player, nav
+├── index.html            # App shell: Listen Now, Browse, Radio, Library, Search, player, nav
 ├── styles.css            # Blue-and-purple design system
 ├── app.js                # Search, collections, Remix Lab, player, queue, playlists, uploads
 ├── icon.svg              # App icon
@@ -127,32 +131,42 @@ almeer-music-app/
 
 ## Tech notes
 
-- **Catalogue:** `GET https://itunes.apple.com/search?term=…&media=music&entity=song`
+- **Full songs:** Audius public API —
+  `GET https://api.audius.co/v1/tracks/search?query=…&app_name=ALMEER`,
+  `GET /v1/tracks/trending`, streamed via
+  `GET /v1/tracks/{id}/stream?app_name=ALMEER`. Results are filtered to
+  streamable tracks of 60–900 seconds (full songs, not clips or hour-long
+  mixes) and de-duplicated. If Audius is unreachable, the app falls back
+  to clearly labelled catalogue previews with an explanatory message.
+- **Catalogue Previews:** `GET https://itunes.apple.com/search?term=…&media=music&entity=song`
   (Kenya storefront first, then worldwide; JSONP fallback if `fetch` is
-  blocked). Only results with a `previewUrl` are shown.
+  blocked). Only results with a `previewUrl` are shown, only in the
+  Catalogue Previews tab.
 - **Offline uploads:** audio blobs in IndexedDB (`almeer-db` / `uploads`),
   played through object URLs. Storage limits depend on the browser/device.
-- **Persistence:** favourites, playlists and Remix Lab settings in
-  `localStorage` (`almeer-favourites`, `almeer-playlists`,
-  `almeer-remix-lab`). Track metadata only — uploaded audio itself stays
-  in IndexedDB.
+- **Persistence:** favourites, playlists, Recently Played and Remix Lab
+  settings in `localStorage` (`almeer-favourites`, `almeer-playlists`,
+  `almeer-recently-played`, `almeer-remix-lab`). Track metadata only
+  (id/title/artist/artwork/duration/source, enough to replay) — uploaded
+  audio itself stays in IndexedDB.
 - **Remix Lab:** one shared Web Audio graph
   (`MediaElementSource → Analyser → dry gain / convolver → wet gain →
-  destination`), created only when an uploaded blob song plays so
-  cross-origin previews are never routed through Web Audio first. Speed
-  uses `playbackRate` with `preservesPitch` off; reverb is a generated
-  stereo impulse response (2.8 s decay) with a dry/wet mix. Previews run
-  dry at 1.0× even after the graph exists.
-- **Visualiser:** Web Audio `AnalyserNode` for uploaded files; routing
-  cross-origin previews through Web Audio can silence them in some browsers,
-  so previews use animated bars instead.
+  destination`), created when a full song plays. Audius streams and iTunes
+  previews send `Access-Control-Allow-Origin: *` (verified 26 Dec 2026),
+  so routing them through Web Audio does not silence them. Speed uses
+  `playbackRate` with `preservesPitch` off; reverb is a generated stereo
+  impulse response (2.8 s decay) with a dry/wet mix, applied to full
+  songs (Audius + uploads). Previews run dry at 1.0×.
+- **Visualiser:** Web Audio `AnalyserNode` for full songs; animated bars
+  for catalogue previews.
 - **Accessibility:** labelled controls, `aria-pressed` toggles, focus-visible
   outlines, and `prefers-reduced-motion` support for the hero animation.
 
 ## Ideas for next steps
 
-- Connect a licensed streaming account (e.g. Spotify or Apple Music) for
-  full-song catalogue playback.
+- Connect a licensed streaming account (e.g. Apple Music via MusicKit,
+  which needs a developer account and subscription) for the commercial
+  catalogue in full.
 - Lyrics, sleep timer, and crossfade.
 - Shareable playlist links.
 - A dark/light theme toggle — though blue-and-purple is ALMEER's signature.
