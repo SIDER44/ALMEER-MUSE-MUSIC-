@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ALMEER — a colourful blue-and-purple music app. Search song previews, build playlists, and play your own uploaded music offline.">
+  <meta name="theme-color" content="#172a8f">
+  <title>ALMEER — Every sound. Your world.</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">♪</div>
+        <div>
+          <h1 class="wordmark">ALMEER</h1>
+          <p class="tagline">Every sound. Your world.</p>
+        </div>
+      </div>
+      <div class="avatar" aria-hidden="true">E</div>
+    </header>
+
+    <form class="searchbar" id="search-form" role="search">
+      <label class="visually-hidden" for="search-input">Search songs, artists, albums</label>
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="search-input" type="search" placeholder="Search songs, artists, albums…" autocomplete="off" enterkeyhint="search">
+      <button type="submit" class="search-btn">Search</button>
+    </form>
+
+    <main>
+      <!-- HOME -->
+      <section class="view is-active" id="view-home" aria-label="Home">
+        <div class="chips" role="group" aria-label="Genres">
+          <button class="chip is-active" data-genre="All" type="button">All</button>
+          <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
+          <button class="chip" data-genre="Amapiano" type="button">Amapiano</button>
+          <button class="chip" data-genre="Bongo Flava" type="button">Bongo</button>
+          <button class="chip" data-genre="Kenyan Gospel" type="button">Gospel</button>
+          <button class="chip" data-genre="Arbantone" type="button">Arbantone</button>
+          <button class="chip" data-genre="R&amp;B" type="button">R&amp;B</button>
+        </div>
+
+        <div class="hero">
+          <p class="hero-kicker">Blue × Purple • Trending in Kenya</p>
+          <h2>Today’s<br>Top Hits</h2>
+          <div class="hero-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <button class="hero-btn" id="hero-play" type="button">▶ Play trending previews</button>
+        </div>
+
+        <div class="section-head">
+          <h2>Made for Eunice</h2>
+        </div>
+        <div class="mix-grid">
+          <button class="mix-card mix-kenya" type="button" data-mix="Sauti Sol Kenya">
+            <span class="mix-icon" aria-hidden="true">♪</span>
+            <span class="mix-title">Kenya Vibes</span>
+            <span class="mix-sub">Arbantone • Gengetone</span>
+          </button>
+          <button class="mix-card mix-afro" type="button" data-mix="Afrobeats Amapiano">
+            <span class="mix-icon" aria-hidden="true">♫</span>
+            <span class="mix-title">Afro Wave</span>
+            <span class="mix-sub">Afrobeats • Amapiano</span>
+          </button>
+          <button class="mix-card mix-love" type="button" data-mix="R&B love songs">
+            <span class="mix-icon" aria-hidden="true">♥</span>
+            <span class="mix-title">Love Songs</span>
+            <span class="mix-sub">R&amp;B • Soul</span>
+          </button>
+        </div>
+
+        <div class="section-head">
+          <h2 id="home-results-title">Trending previews</h2>
+          <span class="section-note">30-second previews</span>
+        </div>
+        <p class="status" id="home-status" role="status"></p>
+        <ul class="track-list" id="home-results"></ul>
+      </section>
+
+      <!-- SEARCH -->
+      <section class="view" id="view-search" aria-label="Search">
+        <div class="section-head">
+          <h2>Search</h2>
+          <span class="section-note">Catalogue previews via iTunes</span>
+        </div>
+        <div class="chips" role="group" aria-label="Search genres">
+          <button class="chip" data-genre="All" type="button">All</button>
+          <button class="chip" data-genre="Afrobeats" type="button">Afrobeats</button>
+          <button class="chip" data-genre="Amapiano" type="button">Amapiano</button>
+          <button class="chip" data-genre="Bongo Flava" type="button">Bongo</button>
+          <button class="chip" data-genre="Kenyan Gospel" type="button">Gospel</button>
+          <button class="chip" data-genre="Hip Hop" type="button">Hip Hop</button>
+          <button class="chip" data-genre="Reggae" type="button">Reggae</button>
+        </div>
+        <p class="status" id="search-status" role="status">Search for a song, artist or album above. Previews are clearly labelled; tap “Full song” to open it on Apple Music.</p>
+        <ul class="track-list" id="search-results"></ul>
+      </section>
+
+      <!-- LIBRARY -->
+      <section class="view" id="view-library" aria-label="Library">
+        <div class="section-head">
+          <h2>Your Library</h2>
+        </div>
+
+        <h3 class="sub-head">♥ Favourites</h3>
+        <p class="status" id="favourites-status" role="status"></p>
+        <ul class="track-list" id="favourites-list"></ul>
+
+        <h3 class="sub-head">Playlists</h3>
+        <form class="playlist-form" id="playlist-form">
+          <label class="visually-hidden" for="playlist-name">New playlist name</label>
+          <input id="playlist-name" type="text" placeholder="New playlist name…" maxlength="60" autocomplete="off">
+          <button type="submit">Create playlist</button>
+        </form>
+        <div id="playlists"></div>
+      </section>
+
+      <!-- DOWNLOADS / OFFLINE -->
+      <section class="view" id="view-downloads" aria-label="Downloads and offline">
+        <div class="section-head">
+          <h2>Downloads &amp; Offline</h2>
+        </div>
+        <div class="upload-card">
+          <p><strong>Your own music, offline.</strong></p>
+          <p>Upload MP3 or other audio files you own. They are saved in this browser (IndexedDB) so they play in full offline, and you can download them back any time. Catalogue previews cannot be downloaded.</p>
+          <label class="upload-btn" for="upload-input">⬆ Upload audio files</label>
+          <input id="upload-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple class="visually-hidden">
+          <p class="status" id="upload-status" role="status"></p>
+        </div>
+        <ul class="track-list" id="uploads-list"></ul>
+      </section>
+    </main>
+
+    <!-- QUEUE PANEL -->
+    <section class="queue-panel" id="queue-panel" aria-label="Play queue" hidden>
+      <div class="section-head">
+        <h2>Queue</h2>
+        <button class="text-btn" id="queue-clear" type="button">Clear queue</button>
+      </div>
+      <ul class="track-list" id="queue-list"></ul>
+    </section>
+
+    <!-- PLAYER -->
+    <section class="player" aria-label="Music player">
+      <canvas id="visualiser" width="360" height="36" aria-hidden="true"></canvas>
+      <div class="player-main">
+        <img class="player-art" id="player-art" alt="" width="52" height="52">
+        <div class="player-meta">
+          <p class="player-title" id="player-title">Your song will play here</p>
+          <p class="player-artist" id="player-artist">Artist • ALMEER Player</p>
+        </div>
+        <button class="icon-btn" id="btn-favourite" type="button" aria-label="Favourite current track" aria-pressed="false">♡</button>
+      </div>
+      <div class="seek-row">
+        <span id="time-current">0:00</span>
+        <label class="visually-hidden" for="seek">Seek</label>
+        <input id="seek" type="range" min="0" max="100" value="0" step="0.1">
+        <span id="time-total">0:00</span>
+      </div>
+      <div class="controls">
+        <button class="icon-btn" id="btn-shuffle" type="button" aria-label="Shuffle" aria-pressed="false">⇄</button>
+        <button class="icon-btn" id="btn-prev" type="button" aria-label="Previous track">⏮</button>
+        <button class="play-btn" id="btn-play" type="button" aria-label="Play">▶</button>
+        <button class="icon-btn" id="btn-next" type="button" aria-label="Next track">⏭</button>
+        <button class="icon-btn" id="btn-repeat" type="button" aria-label="Repeat: off">↻</button>
+      </div>
+      <div class="player-extra">
+        <label for="volume">Volume</label>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.9">
+        <button class="text-btn" id="btn-queue" type="button" aria-expanded="false">Queue</button>
+      </div>
+      <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Main">
+      <button class="nav-btn is-active" type="button" data-view="home" aria-current="page"><span aria-hidden="true">⌂</span>Home</button>
+      <button class="nav-btn" type="button" data-view="search"><span aria-hidden="true">⌕</span>Search</button>
+      <button class="nav-btn" type="button" data-view="library"><span aria-hidden="true">▤</span>Library</button>
+      <button class="nav-btn" type="button" data-view="downloads"><span aria-hidden="true">↓</span>Downloads</button>
+    </nav>
+  </div>
+
+  <!-- ADD TO PLAYLIST DIALOG -->
+  <dialog id="playlist-dialog" aria-labelledby="playlist-dialog-title">
+    <h2 id="playlist-dialog-title">Add to playlist</h2>
+    <div id="playlist-dialog-list"></div>
+    <form method="dialog">
+      <button class="text-btn" type="submit">Cancel</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

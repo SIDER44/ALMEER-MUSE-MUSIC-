@@ -1,0 +1,13 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and local env files (this app needs no secrets or API keys)
+*.log
+.env
+.env.*
+
+# Dependencies (none required, but ignore if tooling is added later)
+node_modules/
